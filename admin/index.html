@@ -9,15 +9,18 @@
 <style>
 *{box-sizing:border-box}
 body{font-family:Arial,sans-serif;background:#f1f5f9;margin:0;padding:20px;color:#172033}
-.container{max-width:650px;margin:30px auto;background:white;padding:25px;border-radius:14px;box-shadow:0 5px 25px #0001}
+.container{max-width:700px;margin:30px auto;background:white;padding:25px;border-radius:14px;box-shadow:0 5px 25px #0001}
 h1{text-align:center;color:#173b70}
-input,select,button{width:100%;padding:13px;margin:9px 0;border:1px solid #ccd3df;border-radius:7px;font-size:15px}
+input,select,textarea,button{width:100%;padding:13px;margin:9px 0;border:1px solid #ccd3df;border-radius:7px;font-size:15px}
+textarea{min-height:80px;resize:vertical}
 button{background:#174b91;color:white;border:0;cursor:pointer;font-weight:bold}
 button:disabled{opacity:.6;cursor:not-allowed}
 .delete{background:#c62828}
 .item{border:1px solid #ddd;padding:12px;margin:10px 0;border-radius:8px}
 .hidden{display:none}
 #message{padding:10px;white-space:pre-wrap}
+hr{border:0;border-top:1px solid #ddd;margin:25px 0}
+h2{color:#174b91}
 </style>
 </head>
 <body>
@@ -33,7 +36,8 @@ button:disabled{opacity:.6;cursor:not-allowed}
 </div>
 
 <div id="adminBox" class="hidden">
-<h3>Upload Study PDF</h3>
+
+<h2>Upload Study PDF</h2>
 
 <label>Chapter Name</label>
 <input id="chapter" placeholder="Example: Chapter 1 - The Last Lesson">
@@ -59,10 +63,53 @@ button:disabled{opacity:.6;cursor:not-allowed}
 
 <button id="uploadBtn" onclick="uploadPDF()">Upload PDF</button>
 <button onclick="loadFiles()">Refresh PDF List</button>
-<button onclick="logout()" style="background:#555">Logout</button>
+
+<hr>
+
+<h2>Add Objective Question</h2>
+
+<label>Chapter Name</label>
+<input id="qChapter" placeholder="Example: The Last Lesson">
+
+<label>Question</label>
+<textarea id="question" placeholder="Enter your question"></textarea>
+
+<label>Option A</label>
+<input id="optionA" placeholder="Enter option A">
+
+<label>Option B</label>
+<input id="optionB" placeholder="Enter option B">
+
+<label>Option C</label>
+<input id="optionC" placeholder="Enter option C">
+
+<label>Option D</label>
+<input id="optionD" placeholder="Enter option D">
+
+<label>Correct Answer</label>
+<select id="correctOption">
+<option value="">Select Correct Answer</option>
+<option value="A">Option A</option>
+<option value="B">Option B</option>
+<option value="C">Option C</option>
+<option value="D">Option D</option>
+</select>
+
+<label>Explanation (Optional)</label>
+<textarea id="explanation" placeholder="Explain the correct answer"></textarea>
+
+<button id="addQuestionBtn" onclick="addQuestion()">Add Question</button>
+<button onclick="loadQuestions()">Refresh Questions</button>
+
+<h3>Added Questions</h3>
+<div id="questionList">Loading questions...</div>
+
+<hr>
 
 <h3>Uploaded PDFs</h3>
 <div id="fileList"></div>
+
+<button onclick="logout()" style="background:#555">Logout</button>
 </div>
 
 <p id="message"></p>
@@ -72,9 +119,10 @@ button:disabled{opacity:.6;cursor:not-allowed}
 const SUPABASE_URL = "https://bytzcvljyidyejydwvpw.supabase.co";
 const SUPABASE_KEY = "sb_publishable_KolxcPIAAbubMvQCRlWP-A_oNb0a0Ub";
 const ADMIN_UID = "371b3e28-077a-40e1-b1b7-83969bfcb0b6";
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const msg = (text) => {
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const msg = text => {
   document.getElementById("message").textContent = text;
 };
 
@@ -85,7 +133,8 @@ async function checkAdmin(){
     document.getElementById("loginBox").classList.add("hidden");
     document.getElementById("adminBox").classList.remove("hidden");
     loadFiles();
-  } else {
+    loadQuestions();
+  }else{
     document.getElementById("loginBox").classList.remove("hidden");
     document.getElementById("adminBox").classList.add("hidden");
   }
@@ -107,8 +156,6 @@ async function login(){
     return;
   }
 
-  await checkAdmin();
-
   const {data:{user}} = await db.auth.getUser();
 
   if(!user || user.id !== ADMIN_UID){
@@ -117,6 +164,7 @@ async function login(){
     return;
   }
 
+  await checkAdmin();
   msg("Login successful.");
 }
 
@@ -127,6 +175,7 @@ async function logout(){
   msg("Logged out.");
 }
 
+// PDF upload
 async function uploadPDF(){
   const chapter = document.getElementById("chapter").value.trim();
   const title = document.getElementById("title").value.trim();
@@ -150,7 +199,6 @@ async function uploadPDF(){
   }
 
   const {data:{user}} = await db.auth.getUser();
-
   if(!user || user.id !== ADMIN_UID){
     msg("Admin login required.");
     return;
@@ -173,10 +221,10 @@ async function uploadPDF(){
   }
 
   const {error:insertError} = await db.from("study_materials").insert({
-    chapter: chapter || null,
-    title: title,
-    section: section,
-    file_path: path
+    chapter:chapter || null,
+    title:title,
+    section:section,
+    file_path:path
   });
 
   if(insertError){
@@ -195,6 +243,7 @@ async function uploadPDF(){
   loadFiles();
 }
 
+// Show PDF list
 async function loadFiles(){
   const list = document.getElementById("fileList");
   list.textContent = "Loading...";
@@ -260,6 +309,126 @@ async function deletePDF(id,path){
 
   msg("PDF deleted.");
   loadFiles();
+}
+
+// Add MCQ question
+async function addQuestion(){
+  const chapter = document.getElementById("qChapter").value.trim();
+  const question = document.getElementById("question").value.trim();
+  const option_a = document.getElementById("optionA").value.trim();
+  const option_b = document.getElementById("optionB").value.trim();
+  const option_c = document.getElementById("optionC").value.trim();
+  const option_d = document.getElementById("optionD").value.trim();
+  const correct_option = document.getElementById("correctOption").value;
+  const explanation = document.getElementById("explanation").value.trim();
+
+  const btn = document.getElementById("addQuestionBtn");
+
+  if(!chapter || !question || !option_a || !option_b ||
+     !option_c || !option_d || !correct_option){
+    msg("Please fill chapter, question, all options and correct answer.");
+    return;
+  }
+
+  const {data:{user}} = await db.auth.getUser();
+
+  if(!user || user.id !== ADMIN_UID){
+    msg("Admin login required.");
+    return;
+  }
+
+  btn.disabled = true;
+  msg("Adding question...");
+
+  const {error} = await db.from("quiz_questions").insert({
+    chapter,
+    question,
+    option_a,
+    option_b,
+    option_c,
+    option_d,
+    correct_option,
+    explanation:explanation || null
+  });
+
+  btn.disabled = false;
+
+  if(error){
+    msg("Question error: " + error.message);
+    return;
+  }
+
+  document.getElementById("qChapter").value = "";
+  document.getElementById("question").value = "";
+  document.getElementById("optionA").value = "";
+  document.getElementById("optionB").value = "";
+  document.getElementById("optionC").value = "";
+  document.getElementById("optionD").value = "";
+  document.getElementById("correctOption").value = "";
+  document.getElementById("explanation").value = "";
+
+  msg("Question added successfully!");
+  loadQuestions();
+}
+
+// Show questions in admin panel
+async function loadQuestions(){
+  const list = document.getElementById("questionList");
+  list.textContent = "Loading questions...";
+
+  const {data,error} = await db.from("quiz_questions")
+    .select("*").order("id",{ascending:false});
+
+  if(error){
+    list.textContent = "Error: " + error.message;
+    return;
+  }
+
+  list.innerHTML = "";
+
+  if(!data || data.length===0){
+    list.textContent = "No questions added yet.";
+    return;
+  }
+
+  data.forEach(q=>{
+    const div = document.createElement("div");
+    div.className = "item";
+
+    const chapter = document.createElement("p");
+    chapter.textContent = "Chapter: " + (q.chapter || "Not specified");
+
+    const title = document.createElement("strong");
+    title.textContent = q.question;
+
+    const answer = document.createElement("p");
+    answer.textContent = "Correct Answer: " + q.correct_option;
+
+    const del = document.createElement("button");
+    del.className = "delete";
+    del.textContent = "Delete Question";
+    del.onclick = ()=>deleteQuestion(q.id);
+
+    div.append(chapter,title,answer,del);
+    list.appendChild(div);
+  });
+}
+
+async function deleteQuestion(id){
+  if(!confirm("Are you sure you want to delete this question?"))return;
+
+  msg("Deleting question...");
+
+  const {error} = await db.from("quiz_questions")
+    .delete().eq("id",id);
+
+  if(error){
+    msg("Delete error: " + error.message);
+    return;
+  }
+
+  msg("Question deleted.");
+  loadQuestions();
 }
 
 checkAdmin();
