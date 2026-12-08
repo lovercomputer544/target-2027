@@ -7,7 +7,7 @@
 <title>TARGET 2027 - English With Shubham Sir</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#f2f5fa;color:#172235}
+body{margin:0;font-family:Arial,sans-serif;background:#f2f5fa;color:#172235}
 header{background:linear-gradient(120deg,#10294b,#2468ad);color:white;padding:35px 20px}
 .container{max-width:1000px;margin:auto}
 .logo{background:#f4bd4f;color:#10294b;padding:12px;border-radius:12px;font-weight:bold;display:inline-block}
@@ -16,14 +16,15 @@ header p{color:#dbeafe}
 main{max-width:1000px;margin:25px auto;padding:15px}
 input{width:100%;padding:15px;border:1px solid #ddd;border-radius:10px;font-size:16px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:15px;margin-top:20px}
-.card{background:white;padding:22px;border-radius:14px;text-decoration:none;color:#172235;border:1px solid #e1e7f0;box-shadow:0 4px 12px #00000008}
-.card:hover{border-color:#2468ad}
+.card{background:white;padding:22px;border-radius:14px;text-decoration:none;color:#172235;border:1px solid #e1e7f0;box-shadow:0 4px 12px #00000008;transition:0.2s}
+.card:hover{border-color:#2468ad;transform:translateY(-3px)}
 .card h2{font-size:19px}
 .card p{color:#64748b;font-size:14px}
 footer{text-align:center;padding:25px;color:#64748b}
 </style>
 </head>
 <body>
+
 <header>
 <div class="container">
 <div class="logo">T27</div>
@@ -32,28 +33,70 @@ footer{text-align:center;padding:25px;color:#64748b}
 <p>Class 12 English Study Material</p>
 </div>
 </header>
+
 <main>
-<input id="search" placeholder="Search your study material...">
+<input id="search" type="search" placeholder="Search your study material...">
+
 <h2>Study Material</h2>
+
 <div class="grid" id="sections">
-<a class="card" href="pdfs/prose/"><h2>📘 Prose</h2><p>Chapter Notes and PDFs</p></a>
-<a class="card" href="pdfs/poetry/"><h2>📗 Poetry</h2><p>Poetry Notes and PDFs</p></a>
-<a class="card" href="pdfs/grammar/"><h2>📙 Grammar</h2><p>Grammar Notes</p></a>
-<a class="card" href="pdfs/writing-skills/"><h2>✍️ Writing Skills</h2><p>Writing Practice</p></a>
-<a class="card" href="pdfs/objective-questions/"><h2>📝 Objective Questions</h2><p>Objective Practice</p></a>
-<a class="card" href="pdfs/subjective-questions/"><h2>📄 Subjective Questions</h2><p>Answer Practice</p></a>
-<a class="card" href="pdfs/model-papers/"><h2>📚 Model Papers</h2><p>Practice Papers</p></a>
-<a class="card" href="pdfs/previous-year-questions/"><h2>📂 Previous Year Questions</h2><p>Old Question Papers</p></a>
+
+<a class="card" href="prose/">
+<h2>📘 Prose</h2>
+<p>Chapter Notes and PDFs</p>
+</a>
+
+<a class="card" href="poetry/">
+<h2>📗 Poetry</h2>
+<p>Poetry Notes and PDFs</p>
+</a>
+
+<a class="card" href="grammar/">
+<h2>📙 Grammar</h2>
+<p>Grammar Notes</p>
+</a>
+
+<a class="card" href="writing-skills/">
+<h2>✍️ Writing Skills</h2>
+<p>Writing Practice</p>
+</a>
+
+<a class="card" href="objective-questions/">
+<h2>📝 Objective Questions</h2>
+<p>Objective Practice</p>
+</a>
+
+<a class="card" href="subjective-questions/">
+<h2>📄 Subjective Questions</h2>
+<p>Answer Practice</p>
+</a>
+
+<a class="card" href="model-papers/">
+<h2>📚 Model Papers</h2>
+<p>Practice Papers</p>
+</a>
+
+<a class="card" href="previous-year-questions/">
+<h2>📂 Previous Year Questions</h2>
+<p>Old Question Papers</p>
+</a>
+
 </div>
 </main>
-<footer>© 2027 TARGET 2027 - ENGLISH WITH SHUBHAM SIR</footer>
+
+<footer>
+© 2027 TARGET 2027 - ENGLISH WITH SHUBHAM SIR
+</footer>
+
 <script>
 document.getElementById('search').addEventListener('input',function(){
 let q=this.value.toLowerCase();
+
 document.querySelectorAll('.card').forEach(card=>{
 card.style.display=card.innerText.toLowerCase().includes(q)?"block":"none";
 });
 });
 </script>
+
 </body>
 </html>
