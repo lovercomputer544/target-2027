@@ -3,55 +3,77 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Prose - TARGET 2027</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#f2f5fa;color:#172235}
-header{background:linear-gradient(120deg,#10294b,#2468ad);color:white;padding:28px 20px}
-.container{max-width:900px;margin:auto}
-main{max-width:900px;margin:25px auto;padding:15px}
-h1{margin:10px 0}
-input{width:100%;padding:14px;border:1px solid #ddd;border-radius:9px;font-size:16px}
-.pdf{background:white;padding:18px;margin-top:15px;border-radius:12px;border:1px solid #e1e7f0}
-.pdf h3{margin:0 0 12px}
-.btn{display:inline-block;padding:10px 15px;margin:5px 5px 0 0;background:#2468ad;color:white;text-decoration:none;border-radius:7px}
-.back{color:white}
-.note{color:#64748b}
+body{font-family:Arial;background:#f1f5f9;margin:0;padding:20px}
+.container{max-width:850px;margin:auto}
+h1{text-align:center;color:#173b70}
+input{width:100%;padding:13px;box-sizing:border-box;border:1px solid #ccc;border-radius:8px}
+.card{background:white;padding:17px;margin:15px 0;border-radius:10px;box-shadow:0 2px 8px #0001}
+a{display:inline-block;background:#174b91;color:white;text-decoration:none;padding:10px 15px;border-radius:6px;margin:5px 5px 0 0}
 </style>
 </head>
 <body>
-<header>
 <div class="container">
-<a class="back" href="../../">← Home</a>
-<h1>📘 Prose</h1>
-<p>TARGET 2027 - ENGLISH WITH SHUBHAM SIR</p>
-</div>
-</header>
-<main>
+<h1>PROSE</h1>
 <input id="search" placeholder="Search PDF...">
-<h2>Prose Study Material</h2>
-
-<div id="pdfList">
-
-<!-- PDF ADD KARNE KE LIYE IS BLOCK KO COPY KAREIN -->
-<div class="pdf">
-<h3>PDF 1 - Sample Name</h3>
-<a class="btn" href="sample.pdf" target="_blank">View PDF</a>
-<a class="btn" href="sample.pdf" download>Download PDF</a>
+<div id="pdfList">Loading PDFs...</div>
 </div>
-<!-- YAHAN TAK COPY KAREIN -->
 
-</div>
-<p class="note">New PDFs will appear here after adding their links.</p>
-</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-document.getElementById("search").addEventListener("input",function(){
-let q=this.value.toLowerCase();
-document.querySelectorAll(".pdf").forEach(item=>{
-item.style.display=item.innerText.toLowerCase().includes(q)?"block":"none";
-});
-});
+const db = window.supabase.createClient(
+ "https://bytzcvljyidyejydwvpw.supabase.co",
+ "sb_publishable_KolxcPIAAbubMvQCRlWP-A_oNb0a0Ub"
+);
+
+let files = [];
+
+async function loadPDFs(){
+ const box=document.getElementById("pdfList");
+ const {data,error}=await db.from("study_materials")
+   .select("*").eq("section","prose")
+   .order("created_at",{ascending:false});
+
+ if(error){box.textContent="Error: "+error.message;return;}
+ files=data||[];
+ showPDFs();
+}
+
+function showPDFs(){
+ const box=document.getElementById("pdfList");
+ const term=document.getElementById("search").value.toLowerCase();
+ box.innerHTML="";
+ const filtered=files.filter(f=>f.title.toLowerCase().includes(term));
+
+ if(!filtered.length){
+   box.textContent="No PDF uploaded yet.";
+   return;
+ }
+
+ filtered.forEach(f=>{
+   const {data}=db.storage.from("study-pdfs").getPublicUrl(f.file_path);
+   const card=document.createElement("div");
+   card.className="card";
+   const heading=document.createElement("h3");
+   heading.textContent=f.title;
+   const view=document.createElement("a");
+   view.href=data.publicUrl;
+   view.target="_blank";
+   view.rel="noopener";
+   view.textContent="View PDF";
+   const download=document.createElement("a");
+   download.href=data.publicUrl;
+   download.download="";
+   download.textContent="Download PDF";
+   card.append(heading,view,download);
+   box.appendChild(card);
+ });
+}
+
+document.getElementById("search").addEventListener("input",showPDFs);
+loadPDFs();
 </script>
 </body>
 </html>
