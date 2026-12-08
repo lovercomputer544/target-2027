@@ -6,18 +6,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Prose - TARGET 2027</title>
 <style>
-body{font-family:Arial;background:#f1f5f9;margin:0;padding:20px}
+*{box-sizing:border-box}
+body{font-family:Arial;background:#f1f5f9;margin:0;padding:20px;color:#172033}
 .container{max-width:850px;margin:auto}
 h1{text-align:center;color:#173b70}
-input{width:100%;padding:13px;box-sizing:border-box;border:1px solid #ccc;border-radius:8px}
+input{width:100%;padding:13px;border:1px solid #ccc;border-radius:8px}
 .card{background:white;padding:17px;margin:15px 0;border-radius:10px;box-shadow:0 2px 8px #0001}
+.chapter{color:#174b91;font-size:14px;font-weight:bold}
 a{display:inline-block;background:#174b91;color:white;text-decoration:none;padding:10px 15px;border-radius:6px;margin:5px 5px 0 0}
 </style>
 </head>
 <body>
 <div class="container">
 <h1>PROSE</h1>
-<input id="search" placeholder="Search PDF...">
+<input id="search" placeholder="Search Chapter or PDF...">
 <div id="pdfList">Loading PDFs...</div>
 </div>
 
@@ -34,18 +36,26 @@ async function loadPDFs(){
  const box=document.getElementById("pdfList");
  const {data,error}=await db.from("study_materials")
    .select("*").eq("section","prose")
-   .order("created_at",{ascending:false});
+   .order("created_at",{ascending:true});
 
- if(error){box.textContent="Error: "+error.message;return;}
+ if(error){
+   box.textContent="Error: "+error.message;
+   return;
+ }
+
  files=data||[];
  showPDFs();
 }
 
 function showPDFs(){
  const box=document.getElementById("pdfList");
- const term=document.getElementById("search").value.toLowerCase();
+ const term=document.getElementById("search").value.toLowerCase().trim();
  box.innerHTML="";
- const filtered=files.filter(f=>f.title.toLowerCase().includes(term));
+
+ const filtered=files.filter(f=>
+   (f.title||"").toLowerCase().includes(term) ||
+   (f.chapter||"").toLowerCase().includes(term)
+ );
 
  if(!filtered.length){
    box.textContent="No PDF uploaded yet.";
@@ -54,20 +64,29 @@ function showPDFs(){
 
  filtered.forEach(f=>{
    const {data}=db.storage.from("study-pdfs").getPublicUrl(f.file_path);
+
    const card=document.createElement("div");
    card.className="card";
+
+   const chapter=document.createElement("div");
+   chapter.className="chapter";
+   chapter.textContent=f.chapter || "Chapter name not added";
+
    const heading=document.createElement("h3");
    heading.textContent=f.title;
+
    const view=document.createElement("a");
    view.href=data.publicUrl;
    view.target="_blank";
    view.rel="noopener";
    view.textContent="View PDF";
+
    const download=document.createElement("a");
    download.href=data.publicUrl;
    download.download="";
    download.textContent="Download PDF";
-   card.append(heading,view,download);
+
+   card.append(chapter,heading,view,download);
    box.appendChild(card);
  });
 }
