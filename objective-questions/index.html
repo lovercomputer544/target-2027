@@ -5,19 +5,337 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Objective Questions - TARGET 2027</title>
+
 <style>
-body{font-family:Arial;background:#f1f5f9;margin:0;padding:20px}main{max-width:850px;margin:auto}h1{text-align:center;color:#173b70}input{width:100%;padding:13px;box-sizing:border-box;border:1px solid #ccc;border-radius:8px}.card{background:white;padding:17px;margin:15px 0;border-radius:10px}a{display:inline-block;background:#174b91;color:white;text-decoration:none;padding:10px 15px;border-radius:6px;margin:5px 5px 0 0}
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f1f5f9;margin:0;padding:20px;color:#1e293b}
+main{max-width:900px;margin:auto}
+h1{text-align:center;color:#173b70}
+h2{color:#173b70}
+.card{background:white;padding:18px;margin:15px 0;border-radius:12px;box-shadow:0 2px 8px #0000000d}
+input,select{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:8px;margin:8px 0;font-size:15px}
+button,.link{display:inline-block;background:#174b91;color:white;border:0;text-decoration:none;padding:11px 16px;border-radius:7px;margin:5px 5px 5px 0;cursor:pointer;font-size:15px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.secondary{background:#0f766e}
+.question{border-bottom:1px solid #e2e8f0;padding:15px 0}
+.option{display:block;padding:9px;margin:7px 0;background:#f8fafc;border-radius:7px;cursor:pointer}
+.option input{width:auto;margin-right:8px}
+.small{color:#64748b;font-size:14px}
+.result{padding:12px;border-radius:8px;margin:10px 0;background:#eff6ff}
+.correct{color:#15803d}
+.wrong{color:#b91c1c}
+.hidden{display:none}
 </style>
 </head>
+
 <body>
-<main><h1>OBJECTIVE QUESTIONS</h1><input id="search" placeholder="Search PDF..."><div id="pdfList">Loading PDFs...</div></main>
+<main>
+
+<h1>TARGET 2027</h1>
+<p style="text-align:center;color:#475569">CLASS 12 ENGLISH – OBJECTIVE QUESTIONS</p>
+
+<div class="card">
+  <h2>Chapter-wise Objective PDFs</h2>
+  <input id="search" placeholder="Search chapter or PDF title...">
+  <div id="pdfList">Loading PDFs...</div>
+</div>
+
+<div class="card">
+  <h2>Online Practice Test</h2>
+  <p class="small">अपना Chapter चुनकर अभ्यास करें। टेस्ट जमा करने के बाद रिजल्ट मिलेगा।</p>
+  <select id="chapterSelect">
+    <option value="">All Chapters</option>
+  </select>
+  <button id="practiceBtn">Start Practice Test</button>
+  <button id="mockBtn" class="secondary">Start Full Mock Test</button>
+  <p id="quizStatus" class="small"></p>
+</div>
+
+<div id="testArea" class="card hidden">
+  <h2 id="testTitle">Online Test</h2>
+  <div id="questionsArea"></div>
+  <button id="submitBtn">Submit Test</button>
+  <div id="resultArea"></div>
+</div>
+
+</main>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const db=supabase.createClient("https://bytzcvljyidyejydwvpw.supabase.co","sb_publishable_KolxcPIAAbubMvQCRlWP-A_oNb0a0Ub");
-let files=[];
-async function loadPDFs(){const box=document.getElementById("pdfList");const {data,error}=await db.from("study_materials").select("*").eq("section","objective-questions").order("created_at",{ascending:false});if(error){box.textContent="Error: "+error.message;return;}files=data||[];showPDFs();}
-function showPDFs(){const box=document.getElementById("pdfList"),term=document.getElementById("search").value.toLowerCase();box.innerHTML="";const filtered=files.filter(f=>f.title.toLowerCase().includes(term));if(!filtered.length){box.textContent="No PDF uploaded yet.";return;}filtered.forEach(f=>{const url=db.storage.from("study-pdfs").getPublicUrl(f.file_path).data.publicUrl;const card=document.createElement("div");card.className="card";const h=document.createElement("h3");h.textContent=f.title;const v=document.createElement("a");v.href=url;v.target="_blank";v.rel="noopener";v.textContent="View PDF";const d=document.createElement("a");d.href=url;d.download="";d.textContent="Download PDF";card.append(h,v,d);box.append(card);});}
-document.getElementById("search").addEventListener("input",showPDFs);loadPDFs();
+const db = supabase.createClient(
+  "https://bytzcvljyidyejydwvpw.supabase.co",
+  "sb_publishable_KolxcPIAAbubMvQCRlWP-A_oNb0a0Ub"
+);
+
+let files = [];
+let questions = [];
+let currentQuestions = [];
+let submitted = false;
+
+const $ = id => document.getElementById(id);
+
+// Load objective PDFs
+async function loadPDFs(){
+  const box = $("pdfList");
+
+  const {data,error} = await db
+    .from("study_materials")
+    .select("title,chapter,file_path,created_at")
+    .eq("section","objective-questions")
+    .order("created_at",{ascending:false});
+
+  if(error){
+    box.textContent = "PDF Error: " + error.message;
+    return;
+  }
+
+  files = data || [];
+  showPDFs();
+}
+
+function showPDFs(){
+  const box = $("pdfList");
+  const term = $("search").value.toLowerCase();
+
+  box.innerHTML = "";
+
+  const filtered = files.filter(f =>
+    (f.title || "").toLowerCase().includes(term) ||
+    (f.chapter || "").toLowerCase().includes(term)
+  );
+
+  if(!filtered.length){
+    box.textContent = "No PDF uploaded yet.";
+    return;
+  }
+
+  filtered.forEach(f => {
+    const url = db.storage.from("study-pdfs").getPublicUrl(f.file_path).data.publicUrl;
+
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const chapter = document.createElement("p");
+    chapter.className = "small";
+    chapter.textContent = f.chapter || "Chapter name not added";
+
+    const title = document.createElement("h3");
+    title.textContent = f.title;
+
+    const view = document.createElement("a");
+    view.className = "link";
+    view.href = url;
+    view.target = "_blank";
+    view.rel = "noopener";
+    view.textContent = "View PDF";
+
+    const download = document.createElement("a");
+    download.className = "link";
+    download.href = url;
+    download.download = "";
+    download.textContent = "Download PDF";
+
+    card.append(chapter,title,view,download);
+    box.append(card);
+  });
+}
+
+$("search").addEventListener("input",showPDFs);
+
+// Load quiz questions without exposing correct answers
+async function loadQuestions(){
+  $("quizStatus").textContent = "Loading questions...";
+
+  const {data,error} = await db
+    .from("quiz_questions")
+    .select("id,question,option_a,option_b,option_c,option_d,chapter")
+    .order("id",{ascending:true});
+
+  if(error){
+    $("quizStatus").textContent = "Question loading error: " + error.message;
+    return false;
+  }
+
+  questions = data || [];
+
+  const chapters = [...new Set(
+    questions.map(q => q.chapter).filter(Boolean)
+  )].sort();
+
+  const select = $("chapterSelect");
+  select.innerHTML = '<option value="">All Chapters</option>';
+
+  chapters.forEach(chapter => {
+    const option = document.createElement("option");
+    option.value = chapter;
+    option.textContent = chapter;
+    select.append(option);
+  });
+
+  $("quizStatus").textContent =
+    questions.length + " questions available.";
+
+  return true;
+}
+
+function startTest(mode){
+  if(!questions.length){
+    $("quizStatus").textContent =
+      "Abhi koi question available nahi hai. Baad mein try karein.";
+    return;
+  }
+
+  const selectedChapter = $("chapterSelect").value;
+
+  if(mode === "practice" && selectedChapter){
+    currentQuestions = questions.filter(q => q.chapter === selectedChapter);
+  }else{
+    currentQuestions = [...questions];
+  }
+
+  if(!currentQuestions.length){
+    $("quizStatus").textContent = "Is chapter mein questions nahi hain.";
+    return;
+  }
+
+  submitted = false;
+  $("resultArea").innerHTML = "";
+  $("submitBtn").disabled = false;
+  $("testArea").classList.remove("hidden");
+
+  $("testTitle").textContent =
+    mode === "mock" ? "Full Mock Test" : "Online Practice Test";
+
+  renderQuestions();
+  $("testArea").scrollIntoView({behavior:"smooth"});
+}
+
+function renderQuestions(){
+  const box = $("questionsArea");
+  box.innerHTML = "";
+
+  currentQuestions.forEach((q,index) => {
+    const card = document.createElement("div");
+    card.className = "question";
+
+    const heading = document.createElement("h3");
+    heading.textContent = (index+1) + ". " + q.question;
+    card.append(heading);
+
+    const options = [
+      ["A",q.option_a],
+      ["B",q.option_b],
+      ["C",q.option_c],
+      ["D",q.option_d]
+    ];
+
+    options.forEach(([letter,value]) => {
+      const label = document.createElement("label");
+      label.className = "option";
+
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "question_" + q.id;
+      radio.value = letter;
+
+      label.append(radio,document.createTextNode(letter + ". " + value));
+      card.append(label);
+    });
+
+    box.append(card);
+  });
+}
+
+// Submit answers for secure server-side checking
+async function submitTest(){
+  if(submitted) return;
+
+  const submissions = currentQuestions.map(q => {
+    const chosen = document.querySelector(
+      'input[name="question_' + q.id + '"]:checked'
+    );
+
+    return {
+      id:q.id,
+      answer:chosen ? chosen.value : ""
+    };
+  }).filter(item => item.answer !== "");
+
+  if(!submissions.length){
+    $("resultArea").textContent = "Pehle kam se kam ek answer select karein.";
+    return;
+  }
+
+  $("submitBtn").disabled = true;
+  $("resultArea").textContent = "Checking your answers...";
+
+  const {data,error} = await db.rpc("grade_quiz",{
+    submissions:submissions
+  });
+
+  if(error){
+    $("resultArea").textContent = "Result Error: " + error.message;
+    $("submitBtn").disabled = false;
+    return;
+  }
+
+  submitted = true;
+
+  const score = data.score || 0;
+  const total = data.total || 0;
+
+  const summary = document.createElement("div");
+  summary.className = "result";
+
+  const heading = document.createElement("h2");
+  heading.textContent = "Your Result";
+
+  const marks = document.createElement("h3");
+  marks.textContent = "Score: " + score + " / " + total;
+
+  const percent = document.createElement("p");
+  percent.textContent = "Percentage: " +
+    (total ? Math.round(score/total*100) : 0) + "%";
+
+  summary.append(heading,marks,percent);
+
+  const review = document.createElement("div");
+
+  (data.results || []).forEach((r,index) => {
+    const q = currentQuestions.find(item => item.id === r.id);
+    if(!q) return;
+
+    const item = document.createElement("div");
+    item.className = "question";
+
+    const title = document.createElement("p");
+    title.textContent = q.question;
+
+    const answer = document.createElement("p");
+    answer.textContent =
+      "Your answer: " + r.selected +
+      " | Correct answer: " + r.correct_option;
+    answer.className = r.is_correct ? "correct" : "wrong";
+
+    const explanation = document.createElement("p");
+    explanation.className = "small";
+    explanation.textContent = r.explanation || "";
+
+    item.append(title,answer,explanation);
+    review.append(item);
+  });
+
+  $("resultArea").innerHTML = "";
+  $("resultArea").append(summary,review);
+  $("submitBtn").textContent = "Test Submitted";
+}
+
+$("practiceBtn").addEventListener("click",() => startTest("practice"));
+$("mockBtn").addEventListener("click",() => startTest("mock"));
+$("submitBtn").addEventListener("click",submitTest);
+
+loadPDFs();
+loadQuestions();
 </script>
 </body>
 </html>
