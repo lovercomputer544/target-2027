@@ -34,7 +34,14 @@ button:disabled{opacity:.6;cursor:not-allowed}
 
 <div id="adminBox" class="hidden">
 <h3>Upload Study PDF</h3>
-<input id="title" placeholder="PDF Title">
+
+<label>Chapter Name</label>
+<input id="chapter" placeholder="Example: Chapter 1 - The Last Lesson">
+
+<label>PDF Title</label>
+<input id="title" placeholder="Enter PDF Title">
+
+<label>Select Section</label>
 <select id="section">
 <option value="">Select Section</option>
 <option value="prose">Prose</option>
@@ -46,13 +53,18 @@ button:disabled{opacity:.6;cursor:not-allowed}
 <option value="model-papers">Model Papers</option>
 <option value="previous-year-questions">Previous Year Questions</option>
 </select>
+
+<label>Select PDF File</label>
 <input id="pdf" type="file" accept="application/pdf,.pdf">
+
 <button id="uploadBtn" onclick="uploadPDF()">Upload PDF</button>
 <button onclick="loadFiles()">Refresh PDF List</button>
 <button onclick="logout()" style="background:#555">Logout</button>
+
 <h3>Uploaded PDFs</h3>
 <div id="fileList"></div>
 </div>
+
 <p id="message"></p>
 </div>
 
@@ -62,10 +74,13 @@ const SUPABASE_KEY = "sb_publishable_KolxcPIAAbubMvQCRlWP-A_oNb0a0Ub";
 const ADMIN_UID = "371b3e28-077a-40e1-b1b7-83969bfcb0b6";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const msg = (text) => document.getElementById("message").textContent = text;
+const msg = (text) => {
+  document.getElementById("message").textContent = text;
+};
 
 async function checkAdmin(){
   const {data:{user}} = await db.auth.getUser();
+
   if(user && user.id === ADMIN_UID){
     document.getElementById("loginBox").classList.add("hidden");
     document.getElementById("adminBox").classList.remove("hidden");
@@ -80,18 +95,28 @@ async function login(){
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
   const btn = document.getElementById("loginBtn");
+
   btn.disabled = true;
   msg("Logging in...");
+
   const {error} = await db.auth.signInWithPassword({email,password});
   btn.disabled = false;
-  if(error){msg("Login error: " + error.message);return;}
+
+  if(error){
+    msg("Login error: " + error.message);
+    return;
+  }
+
   await checkAdmin();
+
   const {data:{user}} = await db.auth.getUser();
+
   if(!user || user.id !== ADMIN_UID){
     await db.auth.signOut();
     msg("This account is not authorized as admin.");
     return;
   }
+
   msg("Login successful.");
 }
 
@@ -103,21 +128,33 @@ async function logout(){
 }
 
 async function uploadPDF(){
+  const chapter = document.getElementById("chapter").value.trim();
   const title = document.getElementById("title").value.trim();
   const section = document.getElementById("section").value;
   const file = document.getElementById("pdf").files[0];
   const btn = document.getElementById("uploadBtn");
 
-  if(!title || !section || !file){msg("Please enter title, section and select a PDF.");return;}
-  if(file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")){
-    msg("Only PDF files are allowed.");return;
+  if(!title || !section || !file){
+    msg("Please enter PDF title, select section and PDF file.");
+    return;
   }
+
+  if(file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")){
+    msg("Only PDF files are allowed.");
+    return;
+  }
+
   if(file.size > 20 * 1024 * 1024){
-    msg("PDF must be 20 MB or smaller.");return;
+    msg("PDF must be 20 MB or smaller.");
+    return;
   }
 
   const {data:{user}} = await db.auth.getUser();
-  if(!user || user.id !== ADMIN_UID){msg("Admin login required.");return;}
+
+  if(!user || user.id !== ADMIN_UID){
+    msg("Admin login required.");
+    return;
+  }
 
   btn.disabled = true;
   msg("Uploading PDF...");
@@ -129,24 +166,31 @@ async function uploadPDF(){
     .from("study-pdfs")
     .upload(path,file,{contentType:"application/pdf",upsert:false});
 
-  if(uploadError){msg("Upload error: " + uploadError.message);btn.disabled=false;return;}
+  if(uploadError){
+    msg("Upload error: " + uploadError.message);
+    btn.disabled = false;
+    return;
+  }
 
   const {error:insertError} = await db.from("study_materials").insert({
-    title:title,
-    section:section,
-    file_path:path
+    chapter: chapter || null,
+    title: title,
+    section: section,
+    file_path: path
   });
 
   if(insertError){
     await db.storage.from("study-pdfs").remove([path]);
     msg("Database error: " + insertError.message);
-    btn.disabled=false;
+    btn.disabled = false;
     return;
   }
 
-  document.getElementById("title").value="";
-  document.getElementById("pdf").value="";
-  btn.disabled=false;
+  document.getElementById("chapter").value = "";
+  document.getElementById("title").value = "";
+  document.getElementById("pdf").value = "";
+
+  btn.disabled = false;
   msg("PDF uploaded successfully!");
   loadFiles();
 }
@@ -154,37 +198,66 @@ async function uploadPDF(){
 async function loadFiles(){
   const list = document.getElementById("fileList");
   list.textContent = "Loading...";
+
   const {data,error} = await db.from("study_materials")
     .select("*").order("created_at",{ascending:false});
 
-  if(error){list.textContent="Error: "+error.message;return;}
-  list.innerHTML="";
+  if(error){
+    list.textContent = "Error: " + error.message;
+    return;
+  }
 
-  if(!data || data.length===0){list.textContent="No PDFs uploaded yet.";return;}
+  list.innerHTML = "";
+
+  if(!data || data.length===0){
+    list.textContent = "No PDFs uploaded yet.";
+    return;
+  }
 
   data.forEach(item=>{
-    const div=document.createElement("div");
-    div.className="item";
-    const heading=document.createElement("strong");
-    heading.textContent=item.title;
-    const info=document.createElement("p");
-    info.textContent="Section: "+item.section;
-    const del=document.createElement("button");
-    del.className="delete";
-    del.textContent="Delete PDF";
-    del.onclick=()=>deletePDF(item.id,item.file_path);
-    div.append(heading,info,del);
+    const div = document.createElement("div");
+    div.className = "item";
+
+    const chapter = document.createElement("p");
+    chapter.textContent = "Chapter: " + (item.chapter || "Not specified");
+
+    const heading = document.createElement("strong");
+    heading.textContent = item.title;
+
+    const info = document.createElement("p");
+    info.textContent = "Section: " + item.section;
+
+    const del = document.createElement("button");
+    del.className = "delete";
+    del.textContent = "Delete PDF";
+    del.onclick = ()=>deletePDF(item.id,item.file_path);
+
+    div.append(chapter,heading,info,del);
     list.appendChild(div);
   });
 }
 
 async function deletePDF(id,path){
   if(!confirm("Are you sure you want to delete this PDF?"))return;
+
   msg("Deleting...");
-  const {error:dbError} = await db.from("study_materials").delete().eq("id",id);
-  if(dbError){msg("Delete error: "+dbError.message);return;}
-  const {error:storageError} = await db.storage.from("study-pdfs").remove([path]);
-  if(storageError){msg("Record deleted, but file deletion failed: "+storageError.message);return;}
+
+  const {error:dbError} = await db.from("study_materials")
+    .delete().eq("id",id);
+
+  if(dbError){
+    msg("Delete error: " + dbError.message);
+    return;
+  }
+
+  const {error:storageError} = await db.storage
+    .from("study-pdfs").remove([path]);
+
+  if(storageError){
+    msg("Record deleted, but file deletion failed: " + storageError.message);
+    return;
+  }
+
   msg("PDF deleted.");
   loadFiles();
 }
